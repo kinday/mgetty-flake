@@ -7,13 +7,16 @@
   };
 
   outputs =
-    inputs@{ flake-parts, withSystem, ... }:
+    inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [
         "x86_64-linux"
         "aarch64-linux"
         "aarch64-darwin"
         "x86_64-darwin"
+      ];
+      imports = [
+        inputs.flake-parts.flakeModules.easyOverlay
       ];
       perSystem =
         {
@@ -33,6 +36,10 @@
               pkgs.check
               pkgs.neovim
             ];
+          };
+
+          overlayAttrs = {
+            inherit (config.packages) mgetty;
           };
 
           packages.default = self'.packages.mgetty;
@@ -70,18 +77,6 @@
             };
           });
         };
-      flake = {
-        overlays = [
-          (
-            final: prev:
-            withSystem prev.stdenv.hostPlatform.system (
-              { config, ... }:
-              {
-                mgetty = config.packages.mgetty;
-              }
-            )
-          )
-        ];
-      };
+      flake = { };
     };
 }
