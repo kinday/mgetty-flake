@@ -1,0 +1,106 @@
+From 9b3bbf7a2206c7ba9c5fe3777dfea00ed98544d9 Mon Sep 17 00:00:00 2001
+From: System administrator <root@madrid.reino.cc>
+Date: Thu, 24 Dec 2026 21:45:43 +0000
+Subject: [PATCH] Migrate to sigaction
+
+---
+ hyla_nsf.c | 1 -
+ logfile.c  | 8 +-------
+ login.c    | 1 -
+ mgetty.c   | 9 ++++++++-
+ mgetty.h   | 9 ++-------
+ 5 files changed, 11 insertions(+), 17 deletions(-)
+
+diff --git a/hyla_nsf.c b/hyla_nsf.c
+index 8b36dc8..a641564 100644
+--- a/hyla_nsf.c
++++ b/hyla_nsf.c
+@@ -39,7 +39,6 @@
+ 
+ #ifdef FAX_NSF_PARSER
+ 
+-typedef char bool;
+ #define true 1
+ #define false 0
+ 
+diff --git a/logfile.c b/logfile.c
+index cd92d39..5f99a5e 100644
+--- a/logfile.c
++++ b/logfile.c
+@@ -58,11 +58,6 @@ extern int atexit _PROTO(( void (*)(void) ));
+ /* Most systems have these variables but do not declare them. On many
+    of those systems that _do_ declare them, it won't hurt */
+ 
+-#if !defined(__NetBSD__) && !defined( __FreeBSD__ ) && !defined(__OpenBSD__) && !defined(__GLIBC__) && !defined(__MACH__)
+-extern int sys_nerr;
+-extern char *sys_errlist[];
+-#endif
+-
+ /* Interactive Unix is a little bit braindead - does not have atexit(),
+  */
+ #if defined(ISC) || defined(SVR4) || defined(_3B1_) || \
+@@ -332,8 +327,7 @@ static int first_open = TRUE;
+ 		             tm->tm_mon+1,  tm->tm_mday,
+ 			     tm->tm_hour, tm->tm_min, tm->tm_sec,
+ 		             log_infix, ws,
+-			     ( errnr <= sys_nerr ) ? sys_errlist[errnr]:
+-			     "<error not in list>" );
++			     strerror(errno));
+ #ifdef SYSLOG
+ 	syslog( level == L_FATAL? LOG_ALERT: LOG_ERR, "%s: %m", ws );
+ #endif
+diff --git a/login.c b/login.c
+index fcf6081..2cf913e 100644
+--- a/login.c
++++ b/login.c
+@@ -116,7 +116,6 @@ void login_dispatch _P3( (user, is_callback, cfg_file ),
+     int file_version = 1;		/* login.config format changed! */
+     char * line, * key, *p;
+     struct passwd * pw;
+-    extern struct passwd * getpwnam();
+ 
+     struct stat st;
+ 
+diff --git a/mgetty.c b/mgetty.c
+index c9bcb7a..7ac6391 100644
+--- a/mgetty.c
++++ b/mgetty.c
+@@ -362,7 +362,14 @@ int main _P2((argc, argv), int argc, char ** argv)
+     /* for reloading the configuration file, we need a way to tell mgetty
+        "restart, but only if no user is online". Use SIGUSR2 for that
+        */
+-    signal( SIGUSR2, sig_new_config );
++    struct sigaction act_new_config = {
++        .sa_handler = sig_new_config
++    };
++
++    if (sigaction( SIGUSR2, &act_new_config, NULL ) == -1) {
++        perror("sigaction( SIGUSR2 )");
++        return EXIT_FAILURE;
++    }
+ 
+ #ifdef HAVE_SIGINTERRUPT
+     /* some systems, notable BSD 4.3, have to be told that system
+diff --git a/mgetty.h b/mgetty.h
+index 38751dc..e79ef90 100644
+--- a/mgetty.h
++++ b/mgetty.h
+@@ -146,13 +146,8 @@ int lprintf _PROTO((int level, const char *format, ...));
+ /* these definitions specify the return value type and the arguments
+  * for signal handler functions - if your compiler barfs, change them
+  */
+-typedef	void	RETSIGTYPE;
+-
+-#if defined(_SCO_DS) || defined(AIX5)		/* SCO OSR 5.0 */
+-# define SIG_HDLR_ARGS	int signo
+-#else
+-# define SIG_HDLR_ARGS
+-#endif
++typedef	void RETSIGTYPE;
++typedef int SIG_HDLR_ARGS;
+ 
+ typedef	char	boolean;
+ typedef unsigned char uch;
+-- 
+2.53.0
+
