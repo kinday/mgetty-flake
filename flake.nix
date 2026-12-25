@@ -7,7 +7,7 @@
   };
 
   outputs =
-    inputs@{ flake-parts, ... }:
+    inputs@{ flake-parts, withSystem, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [
         "x86_64-linux"
@@ -35,7 +35,9 @@
             ];
           };
 
-          packages.default = pkgs.stdenv.mkDerivation (finalAttrs: {
+          packages.default = self'.packages.mgetty;
+
+          packages.mgetty = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "mgetty";
             version = "1.2.0";
 
@@ -68,6 +70,18 @@
             };
           });
         };
-      flake = { };
+      flake = {
+        overlays = [
+          (
+            final: prev:
+            withSystem prev.stdenv.hostPlatform.system (
+              { config, ... }:
+              {
+                mgetty = config.packages.mgetty;
+              }
+            )
+          )
+        ];
+      };
     };
 }
