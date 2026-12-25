@@ -31,7 +31,7 @@
           devShells.default = pkgs.mkShell {
             packages = [
               pkgs.check
-	      pkgs.neovim
+              pkgs.neovim
             ];
           };
 
@@ -45,19 +45,18 @@
               hash = "sha256-zoS+irsAcHHbrz3udrS3OnX52ff+zM69aoYHgKe2vb8=";
             };
 
-
             patches = [
-	      ./0001-Migrate-to-sigaction.patch
-	    ];
+              ./0001-Migrate-to-sigaction.patch
+            ];
 
             makeFlags = [ "prefix=$(out)" ];
 
             buildPhase = "make mgetty";
 
-	    installPhase = ''
-	      mkdir -p $out/{bin,sbin}
+            installPhase = ''
+              mkdir -p $out/{bin,sbin}
               install -c mgetty $out/sbin
-	    '';
+            '';
 
             meta = {
               description = "";
@@ -72,4 +71,3 @@
       flake = { };
     };
 }
-
